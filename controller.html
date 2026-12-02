@@ -11,31 +11,30 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden;
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
-  main { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+    -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
+  main { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
   header { display: flex; align-items: center; gap: 10px; }
   h1 { margin: 0; font-size: 18px; font-weight: 650; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
   .dot.on { background: var(--ok); } .dot.bad { background: var(--bad); }
   #status { color: var(--muted); font-size: 13px; flex: 1; text-align: right; }
   #status.bad { color: var(--bad); }
-  .middle { display: grid; grid-template-columns: 1fr 64px; gap: 12px; min-height: 0; }
-  #pad { position: relative; border-radius: 16px; background: var(--panel); border: 1px solid var(--line);
-    display: grid; place-items: center; color: var(--muted); text-align: center; padding: 16px; overflow: hidden; }
-  #pad.active { border-color: var(--accent); }
-  #touch { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
-    border: 2px solid var(--accent); pointer-events: none; display: none; }
-  #slider { position: relative; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
-  #fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 15px 15px; background: rgba(242,200,121,.25); }
-  #knob { position: absolute; left: 6px; right: 6px; height: 10px; margin-top: -5px; border-radius: 5px; background: var(--accent); }
-  #slider span { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); }
-  .buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .middle { display: grid; grid-template-columns: 1fr 44px; gap: 14px; min-height: 0; }
+  .help { border-radius: 16px; background: var(--panel); border: 1px solid var(--line); padding: 18px 16px;
+    color: var(--muted); font-size: 15px; overflow: auto; }
+  .help b { color: var(--fg); font-weight: 650; }
+  .help p { margin: 0 0 12px; }
+  .help p:last-child { margin-bottom: 0; }
+  /* height indicator: shows how far the phone has moved up or down */
+  #meter { position: relative; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+  #meter .zero { position: absolute; left: 0; right: 0; top: 38%; height: 1px; background: var(--line); }
+  #mark { position: absolute; left: 6px; right: 6px; height: 8px; margin-top: -4px; top: 38%; border-radius: 4px; background: var(--accent); }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   button { appearance: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--fg);
-    font: inherit; font-weight: 650; padding: 16px 8px; }
-  button:active, button.down { filter: brightness(1.3); }
-  #dig { grid-column: 1 / -1; background: var(--accent); color: #241a08; border-color: transparent; font-size: 18px; padding: 20px; }
-  #go { grid-column: 1 / -1; background: var(--ok); color: #0c2414; border-color: transparent; font-size: 18px; padding: 20px; }
-  .hint { color: var(--muted); font-size: 13px; }
+    font: inherit; font-weight: 650; padding: 18px 8px; }
+  button:active { filter: brightness(1.3); }
+  #go { grid-column: 1 / -1; background: var(--ok); color: #0c2414; border-color: transparent; font-size: 18px; padding: 22px; }
+  #cal { grid-column: 1 / -1; background: var(--accent); color: #241a08; border-color: transparent; font-size: 18px; padding: 22px; }
 </style>
 </head>
 <body>
@@ -46,17 +45,18 @@
     <span id="status">Connecting…</span>
   </header>
   <div class="middle">
-    <div id="pad">
-      <div id="touch"></div>
-      <p class="hint" id="pad-hint">Hold the phone flat like a spoon handle, top toward the screen.<br><br>Tilt to tilt the spoon.<br>Drag here to move it.</p>
+    <div class="help">
+      <p>Hold the phone <b>flat like a spoon handle</b>, screen up, top pointing at the bowl on the big screen. Tap <b>Calibrate</b>.</p>
+      <p><b>Point</b> the phone left, right, nearer or further to move the spoon.</p>
+      <p><b>Move the phone down</b> to dig into the sugar, <b>up</b> to lift. It drifts back to hovering by itself.</p>
+      <p><b>Twist</b> the phone to tip the spoon and pour.</p>
     </div>
-    <div id="slider"><div id="fill"></div><div id="knob"></div><span>height</span></div>
+    <div id="meter" aria-label="spoon height"><div class="zero"></div><div id="mark"></div></div>
   </div>
   <div class="buttons">
     <button id="go">Start</button>
-    <button id="dig" hidden>Hold to dig</button>
-    <button id="cal">Calibrate</button>
-    <button id="reset">Reset</button>
+    <button id="cal" hidden>Calibrate</button>
+    <button id="reset">Reset bowl</button>
     <button id="full">Fullscreen</button>
   </div>
 </main>
@@ -130,11 +130,20 @@ function haptic(ms) {
   try { hapticSwitch.click(); } catch { /* not supported */ }
 }
 
-// ---- Input state ----
+// ---- Motion ----
+// Orientation (aim and twist) goes to the demo as is. Up/down movement of the phone is
+// estimated here from the accelerometer at the full sensor rate: acceleration along gravity is
+// integrated into a velocity that leaks away and then into a height offset that slowly drifts
+// back to zero. Position from an accelerometer can't be exact; this gives "push down to dig,
+// lift to raise" that settles back to hovering instead of drifting away.
+const LIFT = {
+  deadZone: 0.35,   // m/s², ignore smaller vertical acceleration (sensor noise and bias)
+  velocityLeak: 1.5, // 1/s
+  returnRate: 0.35,  // 1/s, height offset drifts back to zero
+  min: -0.35, max: 0.25, // m of phone movement
+};
 let orient = [NaN, NaN, NaN];
-let padX = 0, padY = 0;
-let height = -1;
-let dig = false;
+let lift = 0, liftVelocity = 0, lastMotion = 0;
 let seq = 0;
 
 function onOrientation(e) {
@@ -142,110 +151,83 @@ function onOrientation(e) {
   orient = [e.alpha ?? 0, e.beta ?? 0, e.gamma ?? 0];
 }
 
+function onMotion(e) {
+  const now = performance.now();
+  const dt = lastMotion ? Math.min((now - lastMotion) / 1000, 0.05) : 0;
+  lastMotion = now;
+  const a = e.acceleration, g = e.accelerationIncludingGravity;
+  if (!a || !g || a.x == null || g.x == null) return;
+  // "Up" in phone coordinates: the gravity part of the reading. The dot product below keeps
+  // its sign on platforms that report both vectors with flipped signs.
+  let ux = g.x - a.x, uy = g.y - a.y, uz = g.z - a.z;
+  const n = Math.hypot(ux, uy, uz) || 1;
+  ux /= n; uy /= n; uz /= n;
+  let up = a.x * ux + a.y * uy + a.z * uz;
+  up = Math.abs(up) < LIFT.deadZone ? 0 : up - Math.sign(up) * LIFT.deadZone;
+  integrateLift(up, dt);
+}
+
+function integrateLift(up, dt) {
+  liftVelocity = (liftVelocity + up * dt) * Math.exp(-LIFT.velocityLeak * dt);
+  lift = (lift + liftVelocity * dt) * Math.exp(-LIFT.returnRate * dt);
+  if (lift < LIFT.min || lift > LIFT.max) { lift = Math.min(LIFT.max, Math.max(LIFT.min, lift)); liftVelocity = 0; }
+}
+
 function sendPose() {
+  showLift();
   if (!connected || !streaming) return;
-  const a = new Float64Array(POSE_FIELDS);
-  a[0] = seq++;
-  a[1] = orient[0]; a[2] = orient[1]; a[3] = orient[2];
-  a[4] = padX; a[5] = padY;
-  a[6] = height;
-  a[7] = dig ? 1 : 0;
-  link.send('pose', a.buffer);
+  const p = new Float64Array(POSE_FIELDS);
+  p[0] = seq++;
+  p[1] = orient[0]; p[2] = orient[1]; p[3] = orient[2];
+  p[4] = lift;
+  link.send('pose', p.buffer);
 }
 setInterval(sendPose, 16);
 
-// Touchpad: relative drag, in units of the pad width.
-const pad = $('pad');
-let padPointer = null, lastX = 0, lastY = 0;
-pad.addEventListener('pointerdown', (e) => {
-  padPointer = e.pointerId; lastX = e.clientX; lastY = e.clientY;
-  pad.setPointerCapture(e.pointerId);
-  pad.classList.add('active');
-  moveTouchMarker(e);
-});
-pad.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== padPointer) return;
-  const w = pad.clientWidth || 1;
-  padX += (e.clientX - lastX) / w;
-  padY += (e.clientY - lastY) / w;
-  lastX = e.clientX; lastY = e.clientY;
-  moveTouchMarker(e);
-});
-const padUp = (e) => {
-  if (e.pointerId !== padPointer) return;
-  padPointer = null;
-  pad.classList.remove('active');
-  $('touch').style.display = 'none';
-};
-pad.addEventListener('pointerup', padUp);
-pad.addEventListener('pointercancel', padUp);
-function moveTouchMarker(e) {
-  const r = pad.getBoundingClientRect();
-  const t = $('touch');
-  t.style.display = 'block';
-  t.style.left = `${e.clientX - r.left}px`;
-  t.style.top = `${e.clientY - r.top}px`;
+function showLift() {
+  // zero at 38% from the top; full scale 0.35 m
+  $('mark').style.top = `${38 - (lift / 0.35) * 55}%`;
 }
 
-// Height slider (vertical)
-const slider = $('slider');
-function setHeight(v) {
-  height = Math.min(1, Math.max(0, v));
-  $('knob').style.top = `${(1 - height) * 100}%`;
-  $('fill').style.height = `${height * 100}%`;
+function calibrate() {
+  lift = 0;
+  liftVelocity = 0;
+  link.send('control', JSON.stringify({ type: 'calibrate' }));
+  haptic(20);
 }
-setHeight(0.55);
-height = -1; // not sent until the slider is touched
-function sliderAt(e) {
-  const r = slider.getBoundingClientRect();
-  setHeight(1 - (e.clientY - r.top) / r.height);
-}
-slider.addEventListener('pointerdown', (e) => { slider.setPointerCapture(e.pointerId); sliderAt(e); });
-slider.addEventListener('pointermove', (e) => { if (slider.hasPointerCapture(e.pointerId)) sliderAt(e); });
 
-// Dig button: hold
-const digBtn = $('dig');
-const digOn = (e) => { e.preventDefault(); dig = true; digBtn.classList.add('down'); haptic(15); };
-const digOff = () => { dig = false; digBtn.classList.remove('down'); };
-digBtn.addEventListener('pointerdown', digOn);
-digBtn.addEventListener('pointerup', digOff);
-digBtn.addEventListener('pointercancel', digOff);
-digBtn.addEventListener('pointerleave', digOff);
-
-$('cal').addEventListener('click', () => { link.send('control', JSON.stringify({ type: 'calibrate' })); haptic(20); });
+$('cal').addEventListener('click', calibrate);
 $('reset').addEventListener('click', () => { link.send('control', JSON.stringify({ type: 'reset' })); haptic(20); });
 $('full').addEventListener('click', () => {
-  const el = document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen?.();
-  else el.requestFullscreen?.().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch(() => {});
 });
 if (!document.documentElement.requestFullscreen) $('full').hidden = true;
 
 // ---- Start: motion permission (iPhone needs a tap) ----
 async function requestPermission() {
   const asks = [];
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    asks.push(DeviceOrientationEvent.requestPermission());
+  for (const E of [window.DeviceMotionEvent, window.DeviceOrientationEvent]) {
+    if (E && typeof E.requestPermission === 'function') asks.push(E.requestPermission());
   }
   const results = await Promise.all(asks);
   return results.every((r) => r === 'granted');
 }
 
-let wakeLock = null;
 async function keepAwake() {
-  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ }
+  try { await navigator.wakeLock?.request('screen'); } catch { /* not supported */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && streaming) keepAwake(); });
 
-// Fake phone for testing on a desktop: slow wobble and a circular drag.
+// Fake phone for testing on a desktop: sweeps its aim, twists, and dips every few seconds.
 function startSim() {
   const t0 = performance.now();
   setInterval(() => {
     const t = (performance.now() - t0) / 1000;
-    orient = [0, 20 * Math.sin(t * 1.3), 25 * Math.sin(t * 0.7)];
-    padX = 0.25 * Math.cos(t * 0.8);
-    padY = 0.25 * Math.sin(t * 0.8);
-    dig = (t % 4) < 1.5;
+    orient = [25 * Math.sin(t * 0.5), 12 * Math.sin(t * 0.37), 15 * Math.sin(t * 0.9)];
+    const dipping = (t % 5) > 1.5 && (t % 5) < 3.2;
+    integrateLift(0, 0.016);
+    lift += ((dipping ? -0.3 : 0) - lift) * 0.05;
   }, 16);
 }
 
@@ -259,12 +241,13 @@ $('go').addEventListener('click', async () => {
     try { ok = await requestPermission(); } catch { ok = false; }
     if (!ok) { setStatus('Motion access denied. Allow it in settings and reload.', 'bad'); return; }
     window.addEventListener('deviceorientation', onOrientation);
-    setTimeout(() => { if (Number.isNaN(orient[0])) setStatus('No orientation data. Drag still works.', 'bad'); }, 2000);
+    window.addEventListener('devicemotion', onMotion);
+    setTimeout(() => { if (Number.isNaN(orient[0])) setStatus('No orientation data from this device', 'bad'); }, 2000);
   }
   streaming = true;
   keepAwake();
   $('go').hidden = true;
-  digBtn.hidden = false;
+  $('cal').hidden = false;
   if (connected) setStatus('Connected', 'on');
   link.send('control', JSON.stringify({ type: 'hello', streaming, sim }));
 });

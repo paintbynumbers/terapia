@@ -13,7 +13,7 @@ window.demoReady.then(() => {
   api = {
     reset: Module.cwrap('demo_reset', null, ['number']),
     orientation: Module.cwrap('phone_orientation', null, ['number', 'number', 'number']),
-    input: Module.cwrap('phone_input', null, ['number', 'number', 'number', 'number']),
+    lift: Module.cwrap('phone_lift', null, ['number']),
     calibrate: Module.cwrap('phone_calibrate', null, []),
     disconnected: Module.cwrap('phone_disconnected', null, []),
     qrEncode: Module.cwrap('qr_encode', 'number', ['string']),
@@ -137,7 +137,7 @@ link.addEventListener('pose', (e) => {
   if (a[0] <= lastSeq) return;
   lastSeq = a[0];
   if (Number.isFinite(a[1]) && Number.isFinite(a[2]) && Number.isFinite(a[3])) api.orientation(a[1], a[2], a[3]);
-  api.input(a[4], a[5], a[6], a[7]);
+  if (Number.isFinite(a[4])) api.lift(a[4]);
 });
 
 link.addEventListener('control', (e) => {
