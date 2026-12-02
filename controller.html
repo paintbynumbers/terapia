@@ -29,6 +29,9 @@
   #meter { position: relative; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
   #meter .zero { position: absolute; left: 0; right: 0; top: 38%; height: 1px; background: var(--line); }
   #mark { position: absolute; left: 6px; right: 6px; height: 8px; margin-top: -4px; top: 38%; border-radius: 4px; background: var(--accent); }
+  #map { position: relative; width: 110px; height: 110px; margin: 4px auto 0; border-radius: 10px; border: 1px solid var(--line); }
+  #map .cross { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--line); }
+  #dot-pos { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   button { appearance: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--fg);
     font: inherit; font-weight: 650; padding: 18px 8px; }
@@ -47,9 +50,11 @@
   <div class="middle">
     <div class="help">
       <p>Hold the phone <b>flat like a spoon handle</b>, screen up, top pointing at the bowl on the big screen. Tap <b>Calibrate</b>.</p>
-      <p><b>Point</b> the phone left, right, nearer or further to move the spoon.</p>
-      <p><b>Move the phone down</b> to dig into the sugar, <b>up</b> to lift. It drifts back to hovering by itself.</p>
-      <p><b>Twist</b> the phone to tip the spoon and pour.</p>
+      <p><b>Turn</b> the phone left or right to sweep the spoon across.</p>
+      <p><b>Move</b> the phone forward and back, and down to dig, up to lift. Hold still for a moment between moves.</p>
+      <p><b>Tilt</b> the phone forward, back or sideways to tilt the spoon and pour.</p>
+      <p>If the spoon ends up off center, tap Calibrate.</p>
+      <div id="map" aria-label="estimated movement"><div class="cross"></div><div id="dot-pos"></div></div>
     </div>
     <div id="meter" aria-label="spoon height"><div class="zero"></div><div id="mark"></div></div>
   </div>
@@ -64,6 +69,7 @@
 import { config } from './js/config.js';
 import { Signaling } from './js/signaling.js';
 import { PeerLink, describeRoute, POSE_FIELDS } from './js/rtc.js';
+import { MotionTracker, MOVE } from './js/tracker.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -137,67 +143,50 @@ function haptic(ms) {
 }
 
 // ---- Motion ----
-// Orientation (aim and twist) goes to the demo as is. Up/down movement of the phone is
-// estimated here from the accelerometer at the full sensor rate: acceleration along gravity is
-// integrated into a velocity that leaks away and then into a height offset that slowly drifts
-// back to zero. Position from an accelerometer can't be exact; this gives "push down to dig,
-// lift to raise" that settles back to hovering instead of drifting away.
-const LIFT = {
-  deadZone: 0.35,   // m/s², ignore smaller vertical acceleration (sensor noise and bias)
-  velocityLeak: 1.5, // 1/s
-  returnRate: 0.35,  // 1/s, height offset drifts back to zero
-  min: -0.35, max: 0.25, // m of phone movement
-};
+// Orientation goes to the demo as is (it tilts and turns the spoon). How far the phone has
+// moved is estimated here at the full sensor rate by MotionTracker (js/tracker.js).
+const tracker = new MotionTracker();
 let orient = [NaN, NaN, NaN];
-let lift = 0, liftVelocity = 0, lastMotion = 0;
+let move = [0, 0, 0]; // right, up, forward (m) since calibration
+let lastMotion = 0;
 let seq = 0;
 
 function onOrientation(e) {
   if (e.alpha == null && e.beta == null) return;
   orient = [e.alpha ?? 0, e.beta ?? 0, e.gamma ?? 0];
+  tracker.setOrientation(...orient);
 }
 
+const vec = (o, keys) => (o && o[keys[0]] != null ? keys.map((k) => o[k] ?? 0) : null);
 function onMotion(e) {
   const now = performance.now();
   const dt = lastMotion ? Math.min((now - lastMotion) / 1000, 0.05) : 0;
   lastMotion = now;
-  const a = e.acceleration, g = e.accelerationIncludingGravity;
-  if (!a || !g || a.x == null || g.x == null) return;
-  // "Up" in phone coordinates: the gravity part of the reading. The dot product below keeps
-  // its sign on platforms that report both vectors with flipped signs.
-  let ux = g.x - a.x, uy = g.y - a.y, uz = g.z - a.z;
-  const n = Math.hypot(ux, uy, uz) || 1;
-  ux /= n; uy /= n; uz /= n;
-  let up = a.x * ux + a.y * uy + a.z * uz;
-  up = Math.abs(up) < LIFT.deadZone ? 0 : up - Math.sign(up) * LIFT.deadZone;
-  integrateLift(up, dt);
-}
-
-function integrateLift(up, dt) {
-  liftVelocity = (liftVelocity + up * dt) * Math.exp(-LIFT.velocityLeak * dt);
-  lift = (lift + liftVelocity * dt) * Math.exp(-LIFT.returnRate * dt);
-  if (lift < LIFT.min || lift > LIFT.max) { lift = Math.min(LIFT.max, Math.max(LIFT.min, lift)); liftVelocity = 0; }
+  move = tracker.update(vec(e.acceleration, ['x', 'y', 'z']), vec(e.accelerationIncludingGravity, ['x', 'y', 'z']),
+    vec(e.rotationRate, ['alpha', 'beta', 'gamma']), dt);
 }
 
 function sendPose() {
-  showLift();
+  showMove();
   if (!connected || !streaming) return;
   const p = new Float64Array(POSE_FIELDS);
   p[0] = seq++;
   p[1] = orient[0]; p[2] = orient[1]; p[3] = orient[2];
-  p[4] = lift;
+  p[4] = move[0]; p[5] = move[1]; p[6] = move[2];
   link.send('pose', p.buffer);
 }
 setInterval(sendPose, 16);
 
-function showLift() {
-  // zero at 38% from the top; full scale 0.35 m
-  $('mark').style.top = `${38 - (lift / 0.35) * 55}%`;
+// Shows the estimated movement: dot = right/forward, bar = up/down.
+function showMove() {
+  $('dot-pos').style.left = `${50 + (move[0] / MOVE.range.right[1]) * 45}%`;
+  $('dot-pos').style.top = `${50 - (move[2] / MOVE.range.forward[1]) * 45}%`;
+  $('mark').style.top = `${38 - (move[1] / 0.35) * 55}%`;
 }
 
 function calibrate() {
-  lift = 0;
-  liftVelocity = 0;
+  tracker.calibrate();
+  move = [0, 0, 0];
   link.send('control', JSON.stringify({ type: 'calibrate' }));
   haptic(20);
 }
@@ -225,15 +214,14 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && streaming) keepAwake(); });
 
-// Fake phone for testing on a desktop: sweeps its aim, twists, and dips every few seconds.
+// Fake phone for testing on a desktop: turns, tilts, moves forward and back, and dips.
 function startSim() {
   const t0 = performance.now();
   setInterval(() => {
     const t = (performance.now() - t0) / 1000;
-    orient = [25 * Math.sin(t * 0.5), 12 * Math.sin(t * 0.37), 15 * Math.sin(t * 0.9)];
+    orient = [25 * Math.sin(t * 0.5), 15 * Math.sin(t * 0.37), 15 * Math.sin(t * 0.9)];
     const dipping = (t % 5) > 1.5 && (t % 5) < 3.2;
-    integrateLift(0, 0.016);
-    lift += ((dipping ? -0.3 : 0) - lift) * 0.05;
+    move = [0, move[1] + ((dipping ? -0.3 : 0) - move[1]) * 0.05, 0.25 * Math.sin(t * 0.45)];
   }, 16);
 }
 

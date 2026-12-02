@@ -105,7 +105,7 @@ export function describeRoute(r) {
   return 'direct (local network)';
 }
 
-// Pose sample, phone -> desktop: 5 float64 values.
+// Pose sample, phone -> desktop: 7 float64 values.
 //   0 seq, 1-3 orientation alpha/beta/gamma (deg, NaN until the sensor reports),
-//   4 lift: estimated up/down movement of the phone in meters (negative = down)
-export const POSE_FIELDS = 5;
+//   4-6 estimated movement of the phone since calibration, meters: right, up, forward
+export const POSE_FIELDS = 7;
