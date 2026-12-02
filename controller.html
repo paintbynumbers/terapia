@@ -100,8 +100,14 @@ link.addEventListener('open', async () => {
   const r = await link.routeType();
   if (connected) setStatus(`Connected, ${describeRoute(r)}`, 'on');
 });
+// "disconnected" is usually a short hiccup that recovers by itself: keep streaming through it
+// (data channels stay open). Only a failed or closed connection stops the stream until the
+// demo page reconnects.
 link.addEventListener('state', (e) => {
-  if (e.detail === 'disconnected' || e.detail === 'failed') { connected = false; setStatus('Connection lost, retrying…', 'bad'); }
+  const state = e.detail;
+  if (state === 'connected') { connected = true; setStatus('Connected', 'on'); }
+  else if (state === 'disconnected') setStatus('Connection unstable…', 'bad');
+  else if (state === 'failed' || state === 'closed') { connected = false; setStatus('Connection lost, retrying…', 'bad'); }
 });
 link.addEventListener('peer-left', () => { connected = false; setStatus('Demo page closed. Waiting…', 'bad'); });
 link.addEventListener('control', (e) => {

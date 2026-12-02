@@ -125,8 +125,23 @@ function phoneGone(text) {
   setStatus(text, 'bad');
   api?.disconnected();
 }
+// "disconnected" is often a short network hiccup that WebRTC recovers from by itself, so wait
+// before giving up on the phone. "failed" makes the link retry with a fresh connection.
+let unstableTimer = null;
 link.addEventListener('state', (e) => {
-  if (['disconnected', 'failed', 'closed'].includes(e.detail) && connected) phoneGone(`Phone ${e.detail}. Scan again to reconnect.`);
+  const state = e.detail;
+  if (state === 'connected') {
+    clearTimeout(unstableTimer);
+    unstableTimer = null;
+    if (connected) showConnected();
+  } else if (state === 'disconnected' && connected) {
+    setStatus('Phone connection unstable, waiting…', 'bad');
+    clearTimeout(unstableTimer);
+    unstableTimer = setTimeout(() => { if (connected) phoneGone('Phone disconnected. Scan again to reconnect.'); }, 10000);
+  } else if ((state === 'failed' || state === 'closed') && connected) {
+    clearTimeout(unstableTimer);
+    phoneGone(state === 'failed' ? 'Phone link failed, retrying…' : 'Phone disconnected. Scan again to reconnect.');
+  }
 });
 link.addEventListener('peer-left', () => phoneGone('Phone left. Scan again to reconnect.'));
 
