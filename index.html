@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sugar Bowl</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+
+<div id="panel" class="card">
+  <h1>Sugar Bowl</h1>
+  <p class="sub">Box3D physics · C · WebAssembly</p>
+  <div class="row">
+    <label for="count">Pieces</label>
+    <select id="count">
+      <option value="250">250</option>
+      <option value="500">500</option>
+      <option value="800" selected>800</option>
+      <option value="1200">1200</option>
+      <option value="2000">2000</option>
+    </select>
+    <button id="reset" type="button">Reset</button>
+  </div>
+  <dl id="stats">
+    <dt>FPS</dt><dd id="fps">–</dd>
+    <dt>Physics</dt><dd id="phys">–</dd>
+    <dt>Awake</dt><dd id="awake">–</dd>
+  </dl>
+  <details>
+    <summary>Controls</summary>
+    <ul>
+      <li><b>Move mouse</b> – move the spoon</li>
+      <li><b>Hold left button</b> or <b>Space</b> – dig in, release to lift</li>
+      <li><b>Wheel</b> – spoon height</li>
+      <li><b>Right-drag</b> – orbit camera · <b>Shift+wheel</b> – zoom</li>
+      <li><b>A/D</b> turn spoon · <b>W/S</b> tilt · <b>R</b> reset</li>
+    </ul>
+  </details>
+</div>
+
+<div id="phone" class="card">
+  <div class="phone-head">
+    <span id="phone-dot" class="dot"></span>
+    <span id="phone-status">Reaching the relay…</span>
+  </div>
+  <canvas id="qr" width="0" height="0" aria-label="QR code for the phone controller"></canvas>
+  <a id="phone-link" target="_blank" rel="noopener"></a>
+  <p class="hint">Scan with your phone to use it as the spoon. Tilt the phone to tilt the spoon, drag on its screen to move.</p>
+  <button id="calibrate" type="button" hidden>Calibrate (C)</button>
+</div>
+
+<div id="error" hidden></div>
+
+<script>
+  window.initialElementCount = Number(document.getElementById('count').value);
+  var Module = { canvas: document.getElementById('canvas') };
+  window.demoReady = new Promise(function (resolve) { Module.onRuntimeInitialized = resolve; });
+</script>
+<script type="module" src="js/app.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
