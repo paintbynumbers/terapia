@@ -28,7 +28,7 @@ h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: 0.01em; }
 select.title { flex: 1; font-size: 17px; font-weight: 650; padding: 4px 8px; background: transparent; border-color: transparent; }
 select.title:hover { border-color: var(--line); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-#info { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(242, 200, 121, 0.14); color: var(--accent); font-weight: 600; }
+#info { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: rgba(242, 200, 121, 0.14); color: var(--accent); font-weight: 600; white-space: pre-line; }
 #info[hidden], #phone[hidden] { display: none; }
 .sub { margin: 2px 0 12px; color: var(--muted); font-size: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
