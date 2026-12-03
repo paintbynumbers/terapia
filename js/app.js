@@ -12,6 +12,7 @@ let api = null;
 window.demoReady.then(() => {
   api = {
     reset: Module.cwrap('demo_reset', null, ['number']),
+    select: Module.cwrap('demo_select', null, ['number', 'number']),
     orientation: Module.cwrap('phone_orientation', null, ['number', 'number', 'number']),
     move: Module.cwrap('phone_move', null, ['number', 'number', 'number']),
     calibrate: Module.cwrap('phone_calibrate', null, []),
@@ -35,8 +36,47 @@ window.onDemoReset = (count) => {
   const select = $('count');
   if ([...select.options].some((o) => Number(o.value) === count)) select.value = String(count);
 };
+window.onDemoInfo = (text) => {
+  $('info').textContent = text;
+  $('info').hidden = false;
+};
+
+// ---- Demo menu ----
+const demos = window.DEMOS;
+let current = window.initialDemo;
+for (const [i, d] of demos.entries()) $('demo').add(new Option(d.title, String(i)));
+
+function showDemo(index) {
+  current = index;
+  const d = demos[index];
+  $('demo').value = String(index);
+  document.title = d.title;
+  $('count-label').textContent = d.optionLabel;
+  const count = $('count');
+  count.replaceChildren(...d.options.map((n) => new Option(String(n), String(n))));
+  count.value = String(d.option);
+  $('help-list').innerHTML = d.help.map((line) => `<li>${line}</li>`).join('');
+  $('info').hidden = true;
+  $('phone').hidden = !d.phone;
+}
+showDemo(current);
+
+// Called from C once the demo has switched.
+window.onDemoChanged = (index) => { if (index !== current) showDemo(index); };
+
+$('demo').addEventListener('change', () => {
+  const index = Number($('demo').value);
+  showDemo(index);
+  $('help').open = true;
+  const url = new URL(location.href);
+  url.searchParams.set('demo', demos[index].id);
+  history.replaceState(null, '', url);
+  window.demoReady.then(() => api.select(index, demos[index].option));
+  canvas.focus();
+});
 
 function reset() {
+  demos[current].option = Number($('count').value);
   window.demoReady.then(() => api.reset(Number($('count').value)));
   canvas.focus();
 }
@@ -159,7 +199,7 @@ link.addEventListener('control', (e) => {
   let msg;
   try { msg = JSON.parse(e.detail); } catch { return; }
   if (msg.type === 'calibrate') api?.calibrate();
-  else if (msg.type === 'reset') reset();
+  else if (msg.type === 'reset' && demos[current].phone) reset();
   else if (msg.type === 'hello') { phoneStreaming = !!msg.streaming; showConnected(); }
   else if (msg.type === 'ping') link.send('control', JSON.stringify({ type: 'pong', t: msg.t }));
 });

@@ -3,40 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sugar Bowl</title>
+<title>Box3D demos</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="canvas" tabindex="-1"></canvas>
 
 <div id="panel" class="card">
-  <h1>Sugar Bowl</h1>
+  <div class="row">
+    <label for="demo" class="sr">Demo</label>
+    <select id="demo" class="title"></select>
+  </div>
   <p class="sub">Box3D physics · C · WebAssembly</p>
   <div class="row">
-    <label for="count">Pieces</label>
-    <select id="count">
-      <option value="250">250</option>
-      <option value="500">500</option>
-      <option value="800" selected>800</option>
-      <option value="1200">1200</option>
-      <option value="2000">2000</option>
-    </select>
+    <label for="count" id="count-label">Pieces</label>
+    <select id="count"></select>
     <button id="reset" type="button">Reset</button>
   </div>
+  <p id="info" hidden></p>
   <dl id="stats">
     <dt>FPS</dt><dd id="fps">–</dd>
     <dt>Physics</dt><dd id="phys">–</dd>
     <dt>Awake</dt><dd id="awake">–</dd>
   </dl>
-  <details>
+  <details id="help">
     <summary>Controls</summary>
-    <ul>
-      <li><b>Move mouse</b> – move the spoon</li>
-      <li><b>Hold left button</b> or <b>Space</b> – dig in, release to lift</li>
-      <li><b>Wheel</b> – spoon height</li>
-      <li><b>Right-drag</b> – orbit camera · <b>Shift+wheel</b> – zoom</li>
-      <li><b>A/D</b> turn spoon · <b>W/S</b> tilt · <b>R</b> reset</li>
-    </ul>
+    <ul id="help-list"></ul>
   </details>
 </div>
 
@@ -47,14 +39,45 @@
   </div>
   <canvas id="qr" width="0" height="0" aria-label="QR code for the phone controller"></canvas>
   <a id="phone-link" target="_blank" rel="noopener"></a>
-  <p class="hint">Scan with your phone to use it as the spoon: point it to move, move it down to dig, twist to pour.</p>
+  <p class="hint">Scan with your phone to use it as the spoon: turn it to sweep, move it to move the spoon, tilt to pour.</p>
   <button id="calibrate" type="button" hidden>Calibrate (C)</button>
 </div>
 
 <div id="error" hidden></div>
 
 <script>
-  window.initialElementCount = Number(document.getElementById('count').value);
+  // Demos, in the order main.c lists them.
+  window.DEMOS = [
+    {
+      id: 'bowl', title: 'Sugar bowl', optionLabel: 'Pieces', options: [250, 500, 800, 1200, 2000], option: 800, phone: true,
+      help: [
+        '<b>Move mouse</b> – move the spoon',
+        '<b>Hold left button</b> or <b>Space</b> – dig in, release to lift',
+        '<b>Wheel</b> – spoon height',
+        '<b>Right-drag</b> – orbit camera · <b>Shift+wheel</b> – zoom',
+        '<b>A/D</b> turn spoon · <b>W/S</b> tilt · <b>R</b> reset',
+        'Or scan the QR code and use your phone as the spoon',
+      ],
+    },
+    {
+      id: 'loader', title: 'Wheel loader', optionLabel: 'Rocks', options: [40, 80, 150, 250], option: 80, phone: false,
+      help: [
+        'Load the rocks into the orange truck',
+        '<b>W/S</b> – drive forward / reverse · <b>Space</b> – brake',
+        '<b>A/D</b> – steer',
+        '<b>Wheel</b> or <b>R/F</b> – raise / lower the boom',
+        '<b>Left-drag</b> – up/down moves the boom, left/right tips the bucket',
+        '<b>Q/E</b> – curl the bucket back / dump it',
+        '<b>Right-drag</b> – orbit camera · <b>Shift+wheel</b> – zoom · <b>C</b> – camera behind',
+      ],
+    },
+  ];
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var index = window.DEMOS.findIndex(function (d) { return d.id === params.get('demo'); });
+    window.initialDemo = index >= 0 ? index : 0;
+    window.initialOption = window.DEMOS[window.initialDemo].option;
+  })();
   var Module = { canvas: document.getElementById('canvas') };
   window.demoReady = new Promise(function (resolve) { Module.onRuntimeInitialized = resolve; });
 </script>
