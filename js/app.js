@@ -53,7 +53,8 @@ function showDemo(index) {
   document.title = d.title;
   $('count-label').textContent = d.optionLabel;
   const count = $('count');
-  count.replaceChildren(...d.options.map((n) => new Option(String(n), String(n))));
+  // An option is a number (piece count) or { value, label } (a building).
+  count.replaceChildren(...d.options.map((o) => (typeof o === 'object' ? new Option(o.label, String(o.value)) : new Option(String(o), String(o)))));
   count.value = String(d.option);
   $('help-list').innerHTML = d.help.map((line) => `<li>${line}</li>`).join('');
   $('info').hidden = true;
